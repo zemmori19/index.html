@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>نتائج التلاميذ</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script>
+const SUPABASE_URL = "https://ajyovsbdcvhmjeirgjxi.supabase.co/rest/v1/";
+const SUPABASE_ANON_KEY = "sb_publishable_tyxm6sf5NRxKvEAgQBgj5Q_MnsuRX4P";
+const SCHOOL_NAME = "ثانوية الشهيد بن أحمد بخدة زمورة";
+</script>
+<style>
+:root{--bg:#f6f4ef;--card:#fff;--tx:#1d2433;--mu:#69708a;--pr:#1f3a8a;--prt:#fff;--bd:#d9dbe3;--er:#b3261e;--ok:#14733f}
+@media (prefers-color-scheme:dark){:root{--bg:#10141f;--card:#171d2c;--tx:#e8ebf4;--mu:#9aa3bd;--pr:#8aa4ff;--prt:#0c1020;--bd:#2b3452;--er:#ff7f74;--ok:#52d18f}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font-family:Tahoma,Arial,sans-serif;line-height:1.7}
+main{max-width:900px;margin:0 auto;padding:16px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:8px;padding:16px;margin-bottom:14px}
+.box{max-width:420px;margin:40px auto}
+h1{font-size:1.3rem;margin:0 0 6px}h2{font-size:1.05rem;margin:0 0 8px}
+label{display:block;font-size:.85rem;color:var(--mu);margin:10px 0 3px}
+input,select,button{font:inherit;color:inherit}
+input,select{width:100%;padding:10px 12px;border:1px solid var(--bd);border-radius:6px;background:var(--bg)}
+button{cursor:pointer;border:1px solid var(--bd);background:var(--card);padding:9px 14px;border-radius:6px}
+button.p{background:var(--pr);color:var(--prt);border-color:var(--pr);font-weight:700}
+button.w{width:100%;margin-top:14px}
+button:disabled{opacity:.6}
+.top{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:end}.row>*{flex:1;min-width:130px}
+.tabs{display:flex;gap:6px;margin-bottom:12px;flex-wrap:wrap}
+.tabs button.on{background:var(--pr);color:var(--prt);border-color:var(--pr)}
+.mu{color:var(--mu);font-size:.86rem}
+.msg{min-height:1.4em;margin-top:8px;font-size:.9rem;color:var(--er)}.msg.ok{color:var(--ok)}
+.sc{overflow-x:auto}table{width:100%;border-collapse:collapse;font-size:.92rem}
+th,td{padding:8px;border-bottom:1px solid var(--bd);text-align:right;white-space:nowrap}th{color:var(--mu)}
+td input{width:84px;padding:6px 8px}
+.avg{font-size:2rem;font-weight:700;color:var(--pr)}
+.link{background:none;border:0;color:var(--pr);text-decoration:underline;padding:4px;width:auto;margin-top:8px}
+.hide{display:none!important}
+@media print{.noprint,.tabs,.top button{display:none!important}body{background:#fff;color:#000}.card{border:0}}
+</style>
+</head>
+<body>
+<main>
+
+<section id="sl" class="card box">
+  <h1 class="sch"></h1>
+  <p class="mu">أدخل رقم التسجيل والرقم السري للاطلاع على نقاطك.</p>
+  <label for="su">رقم التسجيل</label>
+  <input id="su" dir="ltr" autocomplete="username" autocapitalize="none">
+  <label for="sp">الرقم السري</label>
+  <input id="sp" type="password" dir="ltr" autocomplete="current-password" autocapitalize="none">
+  <button class="p w" id="sgo">دخول</button>
+  <div class="msg" id="sm" role="alert"></div>
+  <button class="link" id="tolink">دخول الأساتذة</button>
+</section>
+
+<section id="sr" class="hide">
+  <div class="card">
+    <div class="top">
+      <div><h2 id="snm"></h2><div class="mu" id="scl"></div></div>
+      <div class="noprint"><button id="spr">طباعة / PDF</button> <button id="sout">خروج</button></div>
+    </div>
+    <div class="noprint"><label for="st">الفصل</label>
+      <select id="st"><option value="1">الفصل 1</option><option value="2">الفصل 2</option><option value="3">الفصل 3</option></select></div>
+    <div class="sc"><table>
+      <thead><tr><th>المادة</th><th>المعامل</th><th>المراقبة</th><th>الفرض</th><th>الاختبار</th><th>معدل المادة</th></tr></thead>
+      <tbody id="srows"></tbody></table></div>
+    <p>المعدل الفصلي: <span class="avg" id="savg">—</span> <span class="mu">/ 20</span></p>
+    <p class="mu">معدل المادة = (مراقبة + فرض + اختبار × 2) ÷ 4، والمعدل العام مرجّح بالمعاملات.</p>
+  </div>
+</section>
+
+<section id="fl" class="card box hide">
+  <h1>دخول الأساتذة</h1>
+  <label for="fe">البريد الإلكتروني</label>
+  <input id="fe" type="email" dir="ltr" autocomplete="username" autocapitalize="none">
+  <label for="fp2">كلمة السر</label>
+  <input id="fp2" type="password" dir="ltr" autocomplete="current-password">
+  <button class="p w" id="fgo">دخول</button>
+  <div class="msg" id="fm" role="alert"></div>
+  <button class="link" id="back">رجوع لصفحة التلاميذ</button>
+</section>
+
+<section id="fp" class="hide">
+  <div class="top"><h1>لوحة الأستاذ</h1><button id="fout">خروج</button></div>
+  <div class="tabs">
+    <button data-t="gr" class="on">حجز النقاط</button>
+    <button data-t="st">التلاميذ</button>
+    <button data-t="su">المواد</button>
+  </div>
+  <div class="msg" id="gm"></div>
+
+  <div id="t-gr" class="card">
+    <div class="row">
+      <div><label>القسم</label><select id="gc"></select></div>
+      <div><label>المادة</label><select id="gs"></select></div>
+      <div><label>الفصل</label><select id="gt"><option>1</option><option>2</option><option>3</option></select></div>
+    </div>
+    <div class="sc"><table>
+      <thead><tr><th>التلميذ</th><th>المراقبة /20</th><th>الفرض /20</th><th>الاختبار /20</th></tr></thead>
+      <tbody id="gl"></tbody></table></div>
+    <button class="p" id="gsave" style="margin-top:12px">حفظ النقاط</button>
+  </div>
+
+  <div id="t-st" class="hide">
+    <div class="card noprint">
+      <h2>استيراد تلاميذ من Excel</h2>
+      <p class="mu">الأعمدة: الاسم ثم القسم (القسم في آخر عمود). تُنشأ الحسابات وتظهر قائمة الدخول مرة واحدة.</p>
+      <input type="file" id="xf" accept=".xlsx,.xls,.csv">
+      <div class="row" style="margin-top:10px">
+        <div><label>أو: أرقام سرية جديدة لقسم موجود</label><select id="rc"></select></div>
+        <button id="rbtn">إصدار أرقام جديدة للقسم</button>
+      </div>
+    </div>
+    <div class="card hide" id="cbox">
+      <div class="top"><h2>قائمة الدخول — لن تظهر مرة أخرى</h2><button class="p" id="cpr">طباعة القائمة</button></div>
+      <div class="sc"><table>
+        <thead><tr><th>#</th><th>الاسم</th><th>القسم</th><th>اسم المستخدم</th><th>الرقم السري</th></tr></thead>
+        <tbody id="crows"></tbody></table></div>
+    </div>
+    <div class="card noprint">
+      <h2>التلاميذ (<span id="cnt">0</span>)</h2>
+      <div class="sc"><table>
+        <thead><tr><th>رقم التسجيل</th><th>الاسم</th><th>القسم</th><th></th></tr></thead>
+        <tbody id="stl"></tbody></table></div>
+    </div>
+  </div>
+
+  <div id="t-su" class="hide card">
+    <div class="row">
+      <div><label>اسم المادة</label><input id="sn"></div>
+      <div><label>المعامل</label><input id="sc2" type="number" min="0.5" step="0.5"></div>
+      <button class="p" id="sadd">إضافة المادة</button>
+    </div>
+    <div class="sc"><table><tbody id="sul"></tbody></table></div>
+  </div>
+</section>
+
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt = n => n == null ? '—' : Number(n).toFixed(2);
+const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { persistSession: false, autoRefreshToken: true } });
+const VIEWS = ['sl', 'sr', 'fl', 'fp'];
+const show = v => VIEWS.forEach(x => $(x).classList.toggle('hide', x !== v));
+document.title = SCHOOL_NAME;
+document.querySelectorAll('.sch').forEach(e => e.textContent = SCHOOL_NAME);
+
+let SD = null;
+async function studentLogin() {
+  const reg = $('su').value.trim(), pin = $('sp').value.trim(), m = $('sm');
+  m.textContent = '';
+  if (!reg || !pin) { m.textContent = 'أدخل رقم التسجيل والرقم السري'; return; }
+  $('sgo').disabled = true;
+  const { data, error } = await sb.rpc('student_login', { p_reg: reg, p_pin: pin });
+  $('sgo').disabled = false;
+  if (error) { m.textContent = 'تعذّر الاتصال، أعد المحاولة'; return; }
+  if (!data) { m.textContent = 'بيانات الدخول غير صحيحة'; return; }
+  if (data.locked) { m.textContent = 'تم تعليق الدخول مؤقتاً بعد محاولات خاطئة. حاول بعد 15 دقيقة'; return; }
+  SD = data; $('sp').value = '';
+  $('snm').textContent = data.name;
+  $('scl').textContent = 'القسم: ' + data.class + ' — رقم التسجيل: ' + data.reg;
+  show('sr'); renderS();
+}
+function renderS() {
+  const t = Number($('st').value);
+  let sw = 0, ss = 0;
+  $('srows').innerHTML = SD.subjects.map(s => {
+    const g = SD.grades.find(x => x.subject_id === s.id && x.term === t);
+    const ok = g && g.cc != null && g.hw != null && g.ex != null;
+    const a = ok ? (g.cc + g.hw + g.ex * 2) / 4 : null;
+    if (a != null) { sw += s.coef; ss += a * s.coef; }
+    return `<tr><td>${esc(s.name)}</td><td>${esc(s.coef)}</td><td>${fmt(g?.cc)}</td><td>${fmt(g?.hw)}</td><td>${fmt(g?.ex)}</td><td><b>${fmt(a)}</b></td></tr>`;
+  }).join('') || '<tr><td colspan="6" class="mu">لا توجد مواد بعد</td></tr>';
+  $('savg').textContent = sw ? fmt(ss / sw) : '—';
+}
+$('sgo').onclick = studentLogin;
+$('sp').onkeydown = e => { if (e.key === 'Enter') studentLogin(); };
+$('st').onchange = renderS;
+$('spr').onclick = () => window.print();
+$('sout').onclick = () => location.reload();
+$('tolink').onclick = () => show('fl');
+$('back').onclick = () => show('sl');
+
+const ST = { students: [], subjects: [] };
+const say = (t, ok = true) => { const m = $('gm'); m.textContent = t; m.className = 'msg' + (ok ? ' ok' : ''); };
+
+$('fgo').onclick = async () => {
+  $('fm').textContent = ''; $('fgo').disabled = true;
+  const { error } = await sb.auth.signInWithPassword({ email: $('fe').value.trim(), password: $('fp2').value });
+  $('fgo').disabled = false;
+  if (error) { $('fm').textContent = 'بيانات الدخول غير صحيحة'; return; }
+  const { data } = await sb.from('staff').select('user_id').maybeSingle();
+  if (!data) { await sb.auth.signOut(); $('fm').textContent = 'هذا الحساب ليس حساب أستاذ'; return; }
+  $('fp2').value = ''; show('fp'); loadAll();
+};
+$('fout').onclick = async () => { await sb.auth.signOut(); location.reload(); };
+
+document.querySelector('.tabs').onclick = e => {
+  const t = e.target.dataset.t; if (!t) return;
+  document.querySelectorAll('.tabs button').forEach(b => b.classList.toggle('on', b.dataset.t === t));
+  ['gr', 'st', 'su'].forEach(x => $('t-' + x).classList.toggle('hide', x !== t));
+  say('');
+};
+
+async function loadAll() {
+  const [a, b] = await Promise.all([
+    sb.from('students').select('id,reg_number,full_name,class_name').order('full_name'),
+    sb.from('subjects').select('id,name,coefficient').order('name'),
+  ]);
+  ST.students = a.data || []; ST.subjects = b.data || [];
+  const classes = [...new Set(ST.students.map(s => s.class_name))].sort();
+  const keep = { gc: $('gc').value, gs: $('gs').value };
+  $('gc').innerHTML = classes.map(c => `<option>${esc(c)}</option>`).join('');
+  $('rc').innerHTML = $('gc').innerHTML;
+  $('gs').innerHTML = ST.subjects.map(s => `<option value="${esc(s.id)}">${esc(s.name)}</option>`).join('');
+  if (classes.includes(keep.gc)) $('gc').value = keep.gc;
+  if (ST.subjects.some(s => s.id === keep.gs)) $('gs').value = keep.gs;
+  $('cnt').textContent = ST.students.length;
+  $('stl').innerHTML = ST.students.map(s => `<tr><td dir="ltr">${esc(s.reg_number)}</td><td>${esc(s.full_name)}</td><td>${esc(s.class_name)}</td><td><button data-rst="${esc(s.id)}">رقم سري جديد</button> <button data-del="${esc(s.id)}">حذف</button></td></tr>`).join('');
+  $('sul').innerHTML = ST.subjects.map(s => `<tr><td>${esc(s.name)}</td><td>معامل ${esc(s.coefficient)}</td><td><button data-dsub="${esc(s.id)}">حذف</button></td></tr>`).join('') || '<tr><td class="mu">لا توجد مواد بعد</td></tr>';
+  loadGrid();
+}
+
+async function loadGrid() {
+  const c = $('gc').value, s = $('gs').value, t = Number($('gt').value);
+  const list = ST.students.filter(x => x.class_name === c);
+  let g = [];
+  if (s && list.length) {
+    const r = await sb.from('grades').select('student_id,continuous_score,homework_score,exam_score')
+      .eq('subject_id', s).eq('term', t).in('student_id', list.map(x => x.id));
+    g = r.data || [];
+  }
+  $('gl').innerHTML = list.map(x => {
+    const y = g.find(z => z.student_id === x.id);
+    const v = k => (y && y[k] != null ? y[k] : '');
+    const inp = k => `<td><input type="number" min="0" max="20" step="0.25" class="n" value="${v(k)}"></td>`;
+    return `<tr data-id="${esc(x.id)}"><td>${esc(x.full_name)}</td>${inp('continuous_score')}${inp('homework_score')}${inp('exam_score')}</tr>`;
+  }).join('') || '<tr><td class="mu">لا يوجد تلاميذ في هذا القسم</td></tr>';
+}
+['gc', 'gs', 'gt'].forEach(i => $(i).onchange = loadGrid);
+
+$('gsave').onclick = async () => {
+  const subject_id = $('gs').value, term = Number($('gt').value);
+  if (!subject_id) return say('أضف مادة أولاً', false);
+  const rows = []; let bad = 0;
+  $('gl').querySelectorAll('tr[data-id]').forEach(tr => {
+    const [a, b, c] = [...tr.querySelectorAll('.n')].map(i => i.value);
+    if (a === '' || b === '' || c === '') return;
+    const [cc, hw, ex] = [a, b, c].map(Number);
+    if (![cc, hw, ex].every(n => n >= 0 && n <= 20)) { bad++; return; }
+    rows.push({ student_id: tr.dataset.id, subject_id, term, continuous_score: cc, homework_score: hw, exam_score: ex });
+  });
+  if (bad) return say(`${bad} صف فيه نقاط خارج المجال 0–20`, false);
+  if (!rows.length) return say('لا توجد صفوف مكتملة للحفظ (المراقبة والفرض والاختبار معاً)', false);
+  const { error } = await sb.from('grades').upsert(rows, { onConflict: 'student_id,subject_id,term' });
+  error ? say('تعذّر الحفظ: ' + error.message, false) : say(`تم حفظ ${rows.length} سجل`);
+};
+
+$('sadd').onclick = async () => {
+  const name = $('sn').value.trim(), coefficient = Number($('sc2').value);
+  if (!name || !(coefficient > 0)) return say('أدخل اسم المادة ومعاملاً موجباً', false);
+  const { error } = await sb.from('subjects').insert({ name, coefficient });
+  if (error) return say(error.message, false);
+  $('sn').value = ''; $('sc2').value = ''; loadAll();
+};
+
+function showCreds(list) {
+  $('cbox').classList.toggle('hide', !list.length);
+  $('crows').innerHTML = list.map((x, i) => `<tr><td>${i + 1}</td><td>${esc(x.n)}</td><td>${esc(x.c)}</td><td dir="ltr"><b>${esc(x.u)}</b></td><td dir="ltr"><b>${esc(x.p)}</b></td></tr>`).join('');
+}
+$('cpr').onclick = () => window.print();
+
+$('xf').onchange = async e => {
+  const f = e.target.files[0]; if (!f) return;
+  const buf = await f.arrayBuffer(); e.target.value = '';
+  const wb = XLSX.read(buf, { type: 'array' });
+  const raw = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, defval: '' });
+  const rows = [];
+  raw.forEach((r, i) => {
+    const c = r.map(x => String(x).trim()).filter(Boolean);
+    if (c.length < 2) return;
+    if (i === 0 && /الاسم|اللقب|القسم|name|class/i.test(c.join(' '))) return;
+    rows.push({ full_name: c.slice(0, -1).join(' '), class_name: c[c.length - 1] });
+  });
+  if (!rows.length) return say('لا توجد صفوف صالحة (الاسم ثم القسم)', false);
+  say(`جارٍ إنشاء ${rows.length} حساب…`);
+  const { data, error } = await sb.rpc('create_students', { p_rows: rows });
+  if (error) return say('فشل الإنشاء: ' + error.message, false);
+  showCreds(data.map(x => ({ n: x.o_name, c: x.o_class, u: x.o_reg, p: x.o_pin })));
+  say(`تم إنشاء ${data.length} حساب`); loadAll();
+};
+
+$('rbtn').onclick = async () => {
+  const b = $('rbtn'), c = $('rc').value, list = ST.students.filter(x => x.class_name === c);
+  if (!list.length) return;
+  if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = 'تأكيد؟ القديمة ستتوقف'; return; }
+  b.dataset.sure = ''; b.textContent = 'إصدار أرقام جديدة للقسم';
+  const { data, error } = await sb.rpc('reset_pins', { p_ids: list.map(x => x.id) });
+  if (error) return say(error.message, false);
+  showCreds(data.map(d => { const s = list.find(x => x.id === d.o_id); return { n: s.full_name, c: s.class_name, u: s.reg_number, p: d.o_pin }; }));
+  say(`تم إصدار ${data.length} رقم سري جديد`);
+};
+
+document.addEventListener('click', async e => {
+  const d = e.target.dataset; if (!d) return;
+  const twice = (msg) => { if (e.target.dataset.sure === '1') return true; e.target.dataset.sure = '1'; e.target.textContent = msg; return false; };
+  if (d.del && twice('تأكيد الحذف؟')) { await sb.from('students').delete().eq('id', d.del); loadAll(); }
+  if (d.dsub && twice('تأكيد؟ تُحذف نقاطها')) { await sb.from('subjects').delete().eq('id', d.dsub); loadAll(); }
+  if (d.rst) {
+    const { data, error } = await sb.rpc('reset_pins', { p_ids: [d.rst] });
+    if (error) return say(error.message, false);
+    const s = ST.students.find(x => x.id === d.rst);
+    showCreds([{ n: s.full_name, c: s.class_name, u: s.reg_number, p: data[0].o_pin }]);
+  }
+});
+</script>
+</body>
+  </html>
