@@ -318,6 +318,61 @@ document.addEventListener('click', async e => {
     showCreds([{ n: s.full_name, c: s.class_name, u: s.reg_number, p: data[0].o_pin }]);
   }
 });
-</script>
+</script> const KEYS = ['continuous_score', 'homework_score', 'exam_score'];
+const avgOf = g => KEYS.every(k => g[k] != null && g[k] !== '') ? (Number(g.continuous_score) + Number(g.homework_score) + Number(g.exam_score) * 2) / 4 : null;
+if (!$('gk')) {
+  const d = document.createElement('div');
+  d.innerHTML = '<label>النقطة المراد إدخالها</label><select id="gk"><option value="continuous_score">المراقبة</option><option value="homework_score">الفرض</option><option value="exam_score">الاختبار</option></select>';
+  $('gt').parentElement.after(d);
+  $('gk').onchange = () => loadGrid();
+}
+async function loadGrid() {
+  const c = $('gc').value, s = $('gs').value, t = Number($('gt').value), k = $('gk').value;
+  const list = ST.students.filter(x => x.class_name === c);
+  ST.gm = {};
+  if (s && list.length) {
+    const r = await sb.from('grades').select('student_id,continuous_score,homework_score,exam_score')
+      .eq('subject_id', s).eq('term', t).in('student_id', list.map(x => x.id));
+    (r.data || []).forEach(y => { ST.gm[y.student_id] = y; });
+  }
+  $('gl').closest('table').querySelector('thead').innerHTML =
+    '<tr><th>التلميذ</th><th>المراقبة /20</th><th>الفرض /20</th><th>الاختبار /20</th><th>المعدل</th></tr>';
+  $('gl').innerHTML = list.map(x => {
+    const y = ST.gm[x.id] || {};
+    const cells = KEYS.map(key => {
+      const v = y[key] != null ? y[key] : '';
+      return key === k
+        ? `<td><input type="number" min="0" max="20" step="0.25" class="n" value="${v}"></td>`
+        : `<td class="mu">${v === '' ? '—' : v}</td>`;
+    }).join('');
+    const a = avgOf(y);
+    return `<tr data-id="${esc(x.id)}"><td>${esc(x.full_name)}</td>${cells}<td class="av"><b>${a == null ? '—' : a.toFixed(2)}</b></td></tr>`;
+  }).join('') || '<tr><td class="mu">لا يوجد تلاميذ في هذا القسم</td></tr>';
+}
+$('gl').oninput = e => {
+  const tr = e.target.closest('tr[data-id]'); if (!tr) return;
+  const y = Object.assign({}, ST.gm[tr.dataset.id]);
+  y[$('gk').value] = e.target.value;
+  const a = avgOf(y);
+  tr.querySelector('.av').innerHTML = '<b>' + (a == null ? '—' : a.toFixed(2)) + '</b>';
+};
+$('gsave').onclick = async () => {
+  const subject_id = $('gs').value, term = Number($('gt').value), k = $('gk').value;
+  if (!subject_id) return say('أضف مادة أولاً', false);
+  const rows = []; let bad = 0;
+  $('gl').querySelectorAll('tr[data-id]').forEach(tr => {
+    const v = tr.querySelector('.n').value;
+    if (v === '') return;
+    const n = Number(v);
+    if (!(n >= 0 && n <= 20)) { bad++; return; }
+    rows.push({ student_id: tr.dataset.id, subject_id, term, [k]: n });
+  });
+  if (bad) return say(`${bad} صف فيه نقطة خارج المجال 0–20`, false);
+  if (!rows.length) return say('لم تُدخل أي نقطة للحفظ', false);
+  const { error } = await sb.from('grades').upsert(rows, { onConflict: 'student_id,subject_id,term' });
+  if (error) return say('تعذّر الحفظ: ' + error.message, false);
+  say(`تم حفظ ${rows.length} نقطة`);
+  loadGrid();
+};
 </body>
   </html>
