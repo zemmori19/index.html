@@ -388,4 +388,84 @@ $('rbtn').onclick = async () => {
   const b = $('rbtn'), c = $('rc').value, list = ST.students.filter(x => x.class_name === c);
   if (!list.length) return;
   if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = 'تأكيد؟ القديمة ستتوقف'; return; }
-  b.dataset.sure = ''; b.textContent = 
+  b.dataset.sure = ''; b.textContent = 'إصدار أرقام جديدة للقسم';
+  const { data, error } = await sb.rpc('reset_pins', { p_ids: list.map(x => x.id) });
+  if (error) return say(error.message, false);
+  showCreds(data.map(d => { const s = list.find(x => x.id === d.o_id); return { n: s.full_name, c: s.class_name, u: s.reg_number, p: d.o_pin }; }));
+  say(`تم إصدار ${data.length} رقم سري جديد`);
+};
+
+$('dbtn').onclick = async () => {
+  const b = $('dbtn'), c = $('rc').value, list = ST.students.filter(x => x.class_name === c);
+  if (!list.length) return;
+  if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = `تأكيد حذف ${list.length} تلميذ ونقاطهم؟`; return; }
+  b.dataset.sure = ''; b.textContent = 'حذف القسم كاملاً';
+  const ids = list.map(x => x.id);
+  for (let i = 0; i < ids.length; i += 50) {
+    const { error } = await sb.from('students').delete().in('id', ids.slice(i, i + 50));
+    if (error) { say('تعذّر الحذف: ' + error.message, false); return loadAll(); }
+  }
+  say(`تم حذف ${list.length} تلميذ`); loadAll();
+};
+
+document.addEventListener('click', async e => {
+  const d = e.target.dataset; if (!d) return;
+  const twice = msg => { if (e.target.dataset.sure === '1') return true; e.target.dataset.sure = '1'; e.target.textContent = msg; return false; };
+  if (d.del && twice('تأكيد الحذف؟')) { await sb.from('students').delete().eq('id', d.del); loadAll(); }
+  if (d.dsub && twice('تأكيد؟ تُحذف نقاطها')) { await sb.from('subjects').delete().eq('id', d.dsub); loadAll(); }
+  if (d.rst) {
+    const { data, error } = await sb.rpc('reset_pins', { p_ids: [d.rst] });
+    if (error) return say(error.message, false);
+    const s = ST.students.find(x => x.id === d.rst);
+    showCreds([{ n: s.full_name, c: s.class_name, u: s.reg_number, p: data[0].o_pin }]);
+  }
+});
+
+/* ================= تصدير Excel ================= */
+$('ebtn').onclick = async () => {
+  const cls = $('ec').value, tv = $('et').value;
+  const terms = tv === 'all' ? [1, 2, 3] : [Number(tv)];
+  if (!ST.students.length || !ST.subjects.length) return say('لا توجد بيانات للتصدير', false);
+  say('جارٍ تجهيز الملف…');
+  let grades;
+  try {
+    grades = await pageAll(() => sb.from('grades').select('student_id,subject_id,term,continuous_score,homework_score,exam_score').in('term', terms).order('id'));
+  } catch (e) { return say('تعذّر تحميل النقاط: ' + e.message, false); }
+  const by = {};
+  grades.forEach(g => { by[g.student_id + '|' + g.subject_id + '|' + g.term] = g; });
+  const classes = cls === '*' ? [...new Set(ST.students.map(s => s.class_name))].sort() : [cls];
+  const wb = XLSX.utils.book_new(), used = new Set();
+  const r2 = n => Math.round(n * 100) / 100;
+  for (const c of classes) for (const t of terms) {
+    const stu = ST.students.filter(s => s.class_name === c);
+    if (!stu.length) continue;
+    const head = ['رقم التسجيل', 'الاسم'];
+    ST.subjects.forEach(su => head.push(su.name + ' - المراقبة', su.name + ' - الفرض', su.name + ' - الاختبار', su.name + ' - المعدل'));
+    head.push('المعدل العام');
+    const rows = [head];
+    stu.forEach(s => {
+      const r = [s.reg_number, s.full_name]; let sw = 0, ss = 0;
+      ST.subjects.forEach(su => {
+        const g = by[s.id + '|' + su.id + '|' + t] || {};
+        const a = avgOf(g);
+        r.push(g.continuous_score ?? '', g.homework_score ?? '', g.exam_score ?? '', a == null ? '' : r2(a));
+        if (a != null) { sw += Number(su.coefficient); ss += a * su.coefficient; }
+      });
+      r.push(sw ? r2(ss / sw) : '');
+      rows.push(r);
+    });
+    const ws = XLSX.utils.aoa_to_sheet(rows);
+    ws['!cols'] = head.map((h, i) => ({ wch: i === 1 ? 28 : Math.max(10, Math.min(22, h.length + 2)) }));
+    let nm = (terms.length > 1 ? c + '-ف' + t : c).replace(/[\\\/?*\[\]:]/g, '_').slice(0, 31) || 'ورقة', n = 1;
+    while (used.has(nm)) nm = nm.slice(0, 27) + '_' + (n++);
+    used.add(nm);
+    XLSX.utils.book_append_sheet(wb, ws, nm);
+  }
+  if (!wb.SheetNames.length) return say('لا توجد بيانات للتصدير', false);
+  wb.Workbook = { Views: [{ RTL: true }] };
+  XLSX.writeFile(wb, 'grades-' + new Date().toISOString().slice(0, 10) + '.xlsx');
+  say('تم تجهيز الملف، تحقق من التنزيلات في هاتفك');
+};
+</script>
+</body>
+</html>
