@@ -373,7 +373,7 @@ $('xf').onchange = async e => {
   raw.forEach((r, i) => {
     const c = r.map(x => String(x).trim()).filter(Boolean);
     if (c.length < 2) return;
-    if (i === 0 && /الاسم|اللقب|القسم|name|class/i.test(c.join(' '))) return;
+    if (/^(القسم|الفوج|الصف|class)$/i.test(c[c.length - 1])) return;
     rows.push({ full_name: c.slice(0, -1).join(' '), class_name: c[c.length - 1] });
   });
   if (!rows.length) return say('لا توجد صفوف صالحة (الاسم ثم القسم)', false);
