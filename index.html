@@ -233,13 +233,13 @@ async function studentLogin() {
 function renderS() {
   const t = Number($('st').value);
   let sw = 0, ss = 0;
-  $('srows').innerHTML = SD.subjects.map(s => {
+  $('srows').innerHTML = SD.subjects.filter(s => SD.grades.some(x => x.subject_id === s.id && x.term === t && (x.cc != null || x.hw != null || x.ex != null))).map(s => {
     const g = SD.grades.find(x => x.subject_id === s.id && x.term === t);
     const ok = g && g.cc != null && g.hw != null && g.ex != null;
     const a = ok ? (g.cc + g.hw + g.ex * 2) / 4 : null;
     if (a != null) { sw += s.coef; ss += a * s.coef; }
     return `<tr><td>${esc(s.name)}</td><td>${esc(s.coef)}</td><td>${fmt(g?.cc)}</td><td>${fmt(g?.hw)}</td><td>${fmt(g?.ex)}</td><td><b>${fmt(a)}</b></td></tr>`;
-  }).join('') || '<tr><td colspan="6" class="mu">لا توجد مواد بعد</td></tr>';
+  }).join('') || '<tr><td colspan="6" class="mu">لا توجد نقاط مسجّلة بعد لهذا الفصل</td></tr>';
   $('savg').textContent = sw ? fmt(ss / sw) : '—';
 }
 $('sgo').onclick = studentLogin;
@@ -593,15 +593,18 @@ $('ebtn').onclick = async () => {
 
   function update() {
     var t = Number($e('st').value);
-    var sw = 0, ss = 0, done = 0;
+    var sw = 0, ss = 0, done = 0, applicable = [];
     SD.subjects.forEach(function (s) {
       var g = SD.grades.find(function (x) { return x.subject_id === s.id && x.term === t; });
-      if (g && g.cc != null && g.hw != null && g.ex != null) {
+      // مادة لا نقاط للتلميذ فيها لهذا الفصل لا تُعدّ من موادّه
+      if (!g || (g.cc == null && g.hw == null && g.ex == null)) return;
+      applicable.push(s.name);
+      if (g.cc != null && g.hw != null && g.ex != null) {
         sw += s.coef; ss += ((g.cc + g.hw + g.ex * 2) / 4) * s.coef; done++;
       }
     });
     var avg = sw ? ss / sw : null;
-    var complete = SD.subjects.length > 0 && done === SD.subjects.length;
+    var complete = applicable.length > 0 && done === applicable.length;
 
     // التقدير أمام المعدل (لا يُعرض نهائياً إلا عند اكتمال نقاط كل المواد)
     if (avg == null) { badge.textContent = ''; }
@@ -615,7 +618,7 @@ $('ebtn').onclick = async () => {
       var excellent = r2(avg) > EXCEL_ABOVE;
       cur = {
         name: SD.name, avg: avg, term: t, female: false, excellent: excellent,
-        subject: SD.subjects.length === 1 ? SD.subjects[0].name : null
+        subject: applicable.length === 1 ? applicable[0] : null
       };
       $e('cbTitle').textContent = excellent ? '🏅 شهادة امتياز' : '🎓 شهادة تكريم';
       $e('cbMsg').textContent = 'مبروك! معدلك في الفصل ' + TERMS[t] + ' هو ' + f3(avg) + ' من 20 (' + estimate(avg) + ')، وتستحق شهادة ' + (excellent ? 'امتياز' : 'تكريم') + '.';
