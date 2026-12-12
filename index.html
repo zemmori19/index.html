@@ -114,6 +114,7 @@ td input{width:84px;padding:6px 8px}
     <button data-t="st">التلاميذ</button>
     <button data-t="su">المواد</button>
     <button data-t="ex">تصدير Excel</button>
+    <button data-t="lg">سجل الدخول</button>
   </div>
   <div class="msg" id="gm"></div>
 
@@ -174,6 +175,23 @@ td input{width:84px;padding:6px 8px}
       <button class="p" id="sadd">إضافة المادة</button>
     </div>
     <div class="sc"><table><tbody id="sul"></tbody></table></div>
+  </div>
+
+  <div id="t-lg" class="hide">
+    <div class="card hide" id="lgd"></div>
+    <div class="card">
+      <div class="row">
+        <div><label>القسم</label><select id="lc"></select></div>
+        <div><label>الحالة</label>
+          <select id="lf"><option value="all">الكل</option><option value="in">دخلوا</option><option value="out">لم يدخلوا بعد</option></select></div>
+        <button id="lrf">تحديث</button>
+      </div>
+      <p class="mu" id="lgs"></p>
+      <div class="msg" id="lgm"></div>
+      <div class="sc"><table>
+        <thead><tr><th>رقم التسجيل</th><th>الاسم</th><th>القسم</th><th>عدد الدخول</th><th>آخر دخول</th><th></th></tr></thead>
+        <tbody id="lgl"></tbody></table></div>
+    </div>
   </div>
 
   <div id="t-ex" class="hide card">
@@ -269,8 +287,9 @@ $('fout').onclick = async () => { await sb.auth.signOut(); location.reload(); };
 $('tabs').onclick = e => {
   const t = e.target.dataset.t; if (!t) return;
   document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.t === t));
-  ['gr', 'st', 'su', 'ex'].forEach(x => $('t-' + x).classList.toggle('hide', x !== t));
+  ['gr', 'st', 'su', 'ex', 'lg'].forEach(x => $('t-' + x).classList.toggle('hide', x !== t));
   say('');
+  if (t === 'lg') loadLogins();
 };
 
 async function loadAll() {
@@ -443,6 +462,81 @@ document.addEventListener('click', async e => {
     showCreds([{ n: s.full_name, c: s.class_name, u: s.reg_number, p: data[0].o_pin }]);
   }
 });
+
+/* ================= سجل الدخول ================= */
+const LG = { sum: {} };
+const fdt = d => d ? new Date(d).toLocaleString('en-GB', { dateStyle: 'short', timeStyle: 'short' }) : '—';
+
+async function loadLogins() {
+  const m = $('lgm'); m.textContent = '';
+  try {
+    const rows = await pageAll(() => sb.rpc('login_summary').order('reg_number'));
+    LG.sum = {}; rows.forEach(r => { LG.sum[r.reg_number] = r; });
+  } catch (e) {
+    LG.sum = {};
+    m.textContent = /login_summary|function|schema cache/i.test(e.message || '')
+      ? 'لم يُنفَّذ كود SQL الخاص بسجل الدخول في Supabase بعد'
+      : 'تعذّر تحميل السجل: ' + (e.message || e);
+  }
+  renderLogins();
+}
+
+function renderLogins() {
+  const classes = [...new Set(ST.students.map(s => s.class_name))].sort();
+  const keep = $('lc').value;
+  $('lc').innerHTML = '<option value="*">كل الأقسام</option>' + classes.map(c => `<option>${esc(c)}</option>`).join('');
+  if ([...$('lc').options].some(o => o.value === keep)) $('lc').value = keep;
+  const c = $('lc').value, f = $('lf').value;
+  const rows = ST.students.filter(s => c === '*' || s.class_name === c).map(s => ({ s, r: LG.sum[s.reg_number] }));
+  const inN = rows.filter(x => x.r).length;
+  const sh = rows.filter(x => f === 'in' ? x.r : f === 'out' ? !x.r : true)
+    .sort((a, b) => (b.r ? new Date(b.r.last_login) : 0) - (a.r ? new Date(a.r.last_login) : 0) || a.s.full_name.localeCompare(b.s.full_name, 'ar'));
+  $('lgs').textContent = `دخل ${inN} من ${rows.length} تلميذ`;
+  $('lgl').innerHTML = sh.map(({ s, r }) =>
+    `<tr><td dir="ltr">${esc(s.reg_number)}</td><td>${esc(s.full_name)}</td><td>${esc(s.class_name)}</td>` +
+    `<td>${r ? esc(r.login_count) : '0'}</td><td>${r ? esc(fdt(r.last_login)) : '<span class="mu">لم يدخل</span>'}</td>` +
+    `<td><button data-lgv="${esc(s.id)}">النقاط</button></td></tr>`
+  ).join('') || '<tr><td class="mu">لا يوجد تلاميذ</td></tr>';
+}
+$('lc').onchange = renderLogins;
+$('lf').onchange = renderLogins;
+$('lrf').onclick = loadLogins;
+$('lgl').onclick = e => { const id = e.target.dataset && e.target.dataset.lgv; if (id) showLoginDetail(id); };
+$('lgd').onclick = e => { if (e.target.dataset && e.target.dataset.lgx) $('lgd').classList.add('hide'); };
+
+async function showLoginDetail(id) {
+  const s = ST.students.find(x => x.id === id); if (!s) return;
+  const box = $('lgd');
+  box.classList.remove('hide');
+  box.innerHTML = '<p class="mu">جارٍ التحميل…</p>';
+  box.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  const [g, l] = await Promise.all([
+    sb.from('grades').select('subject_id,term,continuous_score,homework_score,exam_score').eq('student_id', id),
+    sb.from('login_log').select('logged_at').eq('reg_number', s.reg_number).order('logged_at', { ascending: false }).limit(10),
+  ]);
+  if (g.error) { box.innerHTML = `<p class="msg">تعذّر تحميل النقاط: ${esc(g.error.message)}</p>`; return; }
+  let html = `<div class="top"><div><h2>${esc(s.full_name)}</h2><div class="mu">القسم: ${esc(s.class_name)} — رقم التسجيل: ${esc(s.reg_number)}</div></div>` +
+    `<button data-lgx="1">إغلاق</button></div>`;
+  const logs = (l.data || []).map(x => fdt(x.logged_at));
+  html += `<p class="mu">آخر مرات الدخول: ${logs.length ? esc(logs.join(' ، ')) : 'لم يدخل بعد'}</p>`;
+  let any = false;
+  for (const t of [1, 2, 3]) {
+    let sw = 0, ss = 0;
+    const rows = ST.subjects.map(su => {
+      const y = (g.data || []).find(x => x.subject_id === su.id && x.term === t);
+      if (!y || (y.continuous_score == null && y.homework_score == null && y.exam_score == null)) return '';
+      const a = avgOf(y);
+      if (a != null) { sw += Number(su.coefficient); ss += a * su.coefficient; }
+      return `<tr><td>${esc(su.name)}</td><td>${esc(su.coefficient)}</td><td>${fmt(y.continuous_score)}</td><td>${fmt(y.homework_score)}</td><td>${fmt(y.exam_score)}</td><td><b>${fmt(a)}</b></td></tr>`;
+    }).join('');
+    if (!rows) continue;
+    any = true;
+    html += `<h2 style="margin-top:14px">الفصل ${t}</h2><div class="sc"><table><thead><tr><th>المادة</th><th>المعامل</th><th>المراقبة</th><th>الفرض</th><th>الاختبار</th><th>معدل المادة</th></tr></thead><tbody>${rows}</tbody></table></div>` +
+      `<p>المعدل الفصلي: <span class="avg">${sw ? fmt(ss / sw) : '—'}</span> <span class="mu">/ 20</span></p>`;
+  }
+  if (!any) html += '<p class="mu">لا توجد نقاط مسجّلة لهذا التلميذ بعد</p>';
+  box.innerHTML = html;
+}
 
 /* ================= تصدير Excel ================= */
 $('ebtn').onclick = async () => {
