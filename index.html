@@ -66,6 +66,40 @@ td input{width:84px;padding:6px 8px}
 .lg{width:60px;height:60px;object-fit:contain;flex:none}.lg.sm{width:38px;height:38px}
 .hide{display:none!important}
 @media print{.noprint,.tabs,.top button{display:none!important}body{background:#fff;color:#000}.card{border:0}}
+@page{size:A4;margin:10mm}
+#an{--g:#15803d;--y:#b7791f;--r:#c0392b;--ink:#1c2230;--mt:#6b7385;--ln:#e3e6ee;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+#an .pg{background:#fff;color:var(--ink);border:1px solid var(--bd);border-radius:8px;padding:20px;margin-bottom:14px;display:flex;flex-direction:column;min-height:720px;font-size:13px;line-height:1.6}
+#an .rh{display:flex;justify-content:space-between;align-items:center;gap:10px;color:var(--mt);font-size:11px}
+#an .rh img{width:46px;height:50px;object-fit:contain}
+#an .sn{display:flex;gap:8px;align-items:center;color:var(--ink);font-weight:700;font-size:12px}
+#an h2.tt{text-align:center;font-size:20px;margin:12px 0 4px;color:var(--ink)}
+#an .sub{text-align:center;color:var(--mt);line-height:1.9}
+#an .meta{display:flex;justify-content:space-between;color:var(--mt);font-size:12px;margin:10px 0}
+#an .kp{display:flex;border-top:1px solid var(--ln);border-bottom:1px solid var(--ln);margin:6px 0 12px}
+#an .kp>div{flex:1;text-align:center;padding:10px 4px;border-inline-start:1px solid var(--ln)}#an .kp>div:first-child{border:0}
+#an .kp b{display:block;font-size:26px;line-height:1.2}#an .kp small{color:var(--mt);font-size:11px}
+#an .cols{display:grid;grid-template-columns:1fr 1fr;gap:6px 26px;margin-bottom:6px}
+#an h3.sh{font-size:14px;margin:12px 0 8px;color:var(--ink)}
+#an .br{display:flex;align-items:center;gap:8px;margin:7px 0;font-size:12px}
+#an .bl{min-width:118px}#an .bv{min-width:34px;text-align:left;font-weight:700}
+#an .bt{flex:1;height:9px;background:#eef0f5;border-radius:5px;overflow:hidden}
+#an .bt i{display:block;height:100%;background:#1f2a44;border-radius:5px}#an .bt i.gd{background:#d9a21b}
+#an table{width:100%;border-collapse:collapse;font-size:12px}
+#an th,#an td{padding:6px 8px;border-bottom:1px solid var(--ln);text-align:right;color:var(--ink);white-space:nowrap}
+#an th{color:var(--mt);font-weight:400;border-bottom:1.5px solid var(--ink)}
+#an td.c,#an th.c{text-align:center}
+#an .kv{display:flex;justify-content:space-between;padding:5px 0;border-bottom:1px solid var(--ln)}#an .kv b{font-weight:700}
+#an .rd{margin:5px 0}#an .d{display:inline-block;width:8px;height:8px;border-radius:50%;margin-inline-end:8px;background:#9aa3bd}
+#an .d.r{background:var(--r)}#an .d.y{background:#d9a21b}#an .d.g{background:var(--g)}
+#an .g{background:#e8f6ee;color:var(--g)!important;font-weight:700}#an .y{background:#fdf5e1;color:var(--y)!important;font-weight:700}#an .r{background:#fdecec;color:var(--r)!important;font-weight:700}
+#an .cp{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px;font-size:12px}
+#an .chip{border:1px solid var(--ln);border-radius:5px;padding:2px 8px;color:var(--mt)}#an .chip.w{border-color:#e4b94d;color:var(--y)}
+#an .sg{display:flex;justify-content:space-between;gap:10px;margin-top:22px;font-size:12px;color:var(--ink)}
+#an .ft{margin-top:auto;padding-top:8px;border-top:1px solid var(--ln);display:flex;justify-content:space-between;color:var(--mt);font-size:11px}
+#an .nt{color:var(--mt);font-size:11px;margin:4px 0 10px}
+@media screen and (max-width:700px){#an .cols{grid-template-columns:1fr}#an .pg{padding:12px}}
+@media print{body.rpt #fp>.top,body.rpt #fp>.tabs,body.rpt #fp>.msg{display:none!important}body.rpt main{max-width:none;padding:0}
+#an .pg{border:0;border-radius:0;margin:0;padding:0;min-height:275mm;page-break-after:always;break-after:page}#an .pg:last-child{page-break-after:auto;break-after:auto}}
 </style>
 </head>
 <body>
@@ -116,6 +150,7 @@ td input{width:84px;padding:6px 8px}
   <div class="top"><div class="brand" style="margin:0"><img class="lg sm" alt=""><h1>لوحة الأستاذ</h1></div><button id="fout">خروج</button></div>
   <div class="tabs" id="tabs">
     <button data-t="gr" class="on">حجز النقاط</button>
+    <button data-t="an">تحليل النتائج</button>
     <button data-t="st">التلاميذ</button>
     <button data-t="su">المواد</button>
     <button data-t="ex">تصدير Excel</button>
@@ -137,6 +172,20 @@ td input{width:84px;padding:6px 8px}
       <tbody id="gl"></tbody></table></div>
     <button class="p" id="gsave" style="margin-top:12px">حفظ النقاط</button>
     <p class="mu">لتعديل نقطة: غيّر الرقم واحفظ. لحذفها: فرّغ الخانة واحفظ. يظهر المعدل عند اكتمال النقاط الثلاث.</p>
+  </div>
+
+  <div id="t-an" class="hide">
+    <div class="card noprint">
+      <div class="row">
+        <div><label>القسم</label><select id="ac"></select></div>
+        <div><label>المادة</label><select id="as"></select></div>
+        <div><label>الفصل</label><select id="at"><option>1</option><option>2</option><option>3</option></select></div>
+        <button id="arf">تحديث</button>
+        <button class="p" id="apr">طباعة / PDF</button>
+      </div>
+      <div class="msg" id="anm"></div>
+    </div>
+    <div id="an"></div>
   </div>
 
   <div id="t-st" class="hide">
@@ -293,9 +342,11 @@ $('fout').onclick = async () => { await sb.auth.signOut(); location.reload(); };
 $('tabs').onclick = e => {
   const t = e.target.dataset.t; if (!t) return;
   document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.t === t));
-  ['gr', 'st', 'su', 'ex', 'lg'].forEach(x => $('t-' + x).classList.toggle('hide', x !== t));
+  ['gr', 'st', 'su', 'ex', 'lg', 'an'].forEach(x => $('t-' + x).classList.toggle('hide', x !== t));
+  document.body.classList.toggle('rpt', t === 'an');
   say('');
   if (t === 'lg') loadLogins();
+  if (t === 'an') loadAnalysis();
 };
 
 async function loadAll() {
@@ -316,7 +367,7 @@ async function loadAll() {
   $('gs').innerHTML = ST.subjects.map(s => `<option value="${esc(s.id)}">${esc(s.name)}</option>`).join('');
   ['gc', 'rc', 'fc', 'ec'].forEach(i => { if ([...$(i).options].some(o => o.value === keep[i])) $(i).value = keep[i]; });
   if (ST.subjects.some(s => s.id === keep.gs)) $('gs').value = keep.gs;
-  renderStudents();
+  fillAn(); renderStudents();
   $('sul').innerHTML = ST.subjects.map(s => `<tr><td>${esc(s.name)}</td><td>معامل ${esc(s.coefficient)}</td><td><button data-dsub="${esc(s.id)}">حذف</button></td></tr>`).join('') || '<tr><td class="mu">لا توجد مواد بعد</td></tr>';
   loadGrid();
 }
@@ -468,6 +519,115 @@ document.addEventListener('click', async e => {
     showCreds([{ n: s.full_name, c: s.class_name, u: s.reg_number, p: data[0].o_pin }]);
   }
 });
+
+/* ================= تحليل النتائج ================= */
+const n2 = x => String(Math.round(x * 100) / 100);
+const dmy = d => [String(d.getDate()).padStart(2, '0'), String(d.getMonth() + 1).padStart(2, '0'), d.getFullYear()].join('/');
+let ANT = 0;
+function fillAn() {
+  const classes = [...new Set(ST.students.map(s => s.class_name))].sort();
+  const keep = { c: $('ac').value, s: $('as').value };
+  $('ac').innerHTML = classes.map(c => `<option>${esc(c)}</option>`).join('');
+  $('as').innerHTML = ST.subjects.map(s => `<option value="${esc(s.id)}">${esc(s.name)}</option>`).join('');
+  if ([...$('ac').options].some(o => o.value === keep.c)) $('ac').value = keep.c;
+  if (ST.subjects.some(s => s.id === keep.s)) $('as').value = keep.s;
+}
+async function loadAnalysis() {
+  const c = $('ac').value, sid = $('as').value, t = Number($('at').value), box = $('an'), my = ++ANT;
+  $('anm').textContent = '';
+  const list = ST.students.filter(x => x.class_name === c), sub = ST.subjects.find(x => x.id === sid);
+  if (!c || !sub || !list.length) { box.innerHTML = '<p class="mu">اختر قسماً ومادة يحتويان على تلاميذ.</p>'; return; }
+  box.innerHTML = '<p class="mu">جارٍ التحميل…</p>';
+  const gm = {};
+  try {
+    const ids = new Set(list.map(x => x.id));
+    const rows = await pageAll(() => sb.from('grades').select('student_id,continuous_score,homework_score,exam_score').eq('subject_id', sid).eq('term', t).order('id'));
+    rows.forEach(y => { if (ids.has(y.student_id)) gm[y.student_id] = y; });
+  } catch (e) { if (my === ANT) { box.innerHTML = ''; $('anm').textContent = 'تعذّر تحميل النقاط: ' + e.message; } return; }
+  if (my === ANT) box.innerHTML = buildAnalysis(c, sub.name, t, list, gm);
+}
+['ac', 'as', 'at'].forEach(i => $(i).onchange = loadAnalysis);
+$('arf').onclick = loadAnalysis;
+$('apr').onclick = () => window.print();
+
+function buildAnalysis(cls, subj, term, list, gm) {
+  const N = list.length, TH = 10, now = new Date();
+  const yr = now.getMonth() >= 7 ? now.getFullYear() : now.getFullYear() - 1;
+  const NM = ['المراقبة', 'الفرض', 'الاختبار'];
+  const rows = list.map(s => {
+    const y = gm[s.id] || {};
+    const v = KEYS.map(k => y[k] != null && y[k] !== '' ? Number(y[k]) : null);
+    const done = v.every(x => x != null), avg = done ? avgOf(y) : null;
+    return { s, v, done, avg, eff: done ? avg : 0, weak: NM.filter((_, i) => v[i] != null && v[i] < TH) };
+  });
+  const filled = rows.reduce((a, r) => a + r.v.filter(x => x != null).length, 0), miss = N * 3 - filled;
+  const ev = NM.map((name, i) => {
+    const xs = rows.map(r => r.v[i]).filter(x => x != null);
+    return { name, n: xs.length, avg: xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : null, pass: xs.length ? xs.filter(x => x >= TH).length / xs.length * 100 : null };
+  });
+  const effs = rows.map(r => r.eff).sort((a, b) => a - b);
+  const mean = effs.reduce((a, b) => a + b, 0) / N;
+  const med = N % 2 ? effs[(N - 1) / 2] : (effs[N / 2 - 1] + effs[N / 2]) / 2;
+  const pass = rows.filter(r => r.eff >= TH).length, below = N - pass;
+  const flagged = rows.filter(r => r.eff < TH || r.weak.length);
+  const edges = [[0, 4], [4, 8], [8, 12], [12, 16], [16, 20.0001]], labels = ['0 – 4', '4 – 8', '8 – 12', '12 – 16', '16 – 20'];
+  const bins = edges.map(([a, b]) => rows.filter(r => r.eff >= a && r.eff < b).length), bmax = Math.max(1, ...bins);
+  const fl = flagged.filter(r => r.done).sort((a, b) => a.avg - b.avg), shown = fl.slice(0, 8), rest = flagged.length - shown.length;
+  const done = rows.filter(r => r.done).sort((a, b) => b.avg - a.avg || a.s.full_name.localeCompare(b.s.full_name, 'ar'));
+  const und = rows.filter(r => !r.done).sort((a, b) => a.s.full_name.localeCompare(b.s.full_name, 'ar'));
+  const cl = x => x >= 10 ? 'g' : x >= 8 ? 'y' : 'r';
+  const have = ev.filter(e => e.avg != null), hi = have.length > 1 ? have.reduce((a, b) => b.avg > a.avg ? b : a) : null, lo = have.length > 1 ? have.reduce((a, b) => b.avg < a.avg ? b : a) : null;
+  const rate = pass / N * 100, pct = Math.round(filled / (N * 3) * 100);
+  const date = dmy(now), school = esc(SCHOOL_NAME), head = `${esc(cls)} - ${esc(subj)}`;
+  const foot = n => `<div class="ft"><span>الصفحة ${n} / 2</span><span>تاريخ الطباعة: ${date}</span><span>${school}</span></div>`;
+
+  const reading = [
+    `<div class="rd"><i class="d ${rate < 50 ? 'r' : 'g'}"></i>${pass} من أصل ${N} تلاميذ فوق عتبة النجاح</div>`,
+    hi && lo ? `<div class="rd"><i class="d"></i>أعلى متوسط سجل في ${esc(hi.name)} (${n2(hi.avg)}) وأدناه في ${esc(lo.name)} (${n2(lo.avg)})</div>` : '',
+    `<div class="rd"><i class="d ${mean < TH ? 'r' : 'g'}"></i>معدل القسم ${n2(mean)} ${mean < TH ? 'دون' : 'فوق'} عتبة النجاح</div>`,
+    miss ? `<div class="rd"><i class="d y"></i>التحليل مبني على بيانات غير مكتملة (${miss} علامة ناقصة)</div>` : '',
+  ].join('');
+
+  const p1 = `<div class="pg">
+    <div class="rh"><span>الجمهورية الجزائرية الديمقراطية الشعبية · وزارة التربية الوطنية</span><span class="sn"><img src="${SCHOOL_LOGO}" alt=""><span>${school}</span></span></div>
+    <h2 class="tt">تحليل النتائج البيداغوجية للقسم</h2>
+    <div class="sub"><div>${head}</div><div><span dir="ltr">${yr}-${yr + 1}</span> · الفصل ${term}</div></div>
+    <div class="meta"><span>الأستاذ(ة): ............................</span><span>تاريخ التقرير: ${date}</span></div>
+    <div class="kp">
+      <div><b>${N}</b><small>تلميذ</small></div>
+      <div><b>${n2(mean)}<span style="font-size:12px;color:var(--mt);font-weight:400"> /20</span></b><small>معدل القسم</small></div>
+      <div><b style="color:${rate >= 50 ? 'var(--g)' : 'var(--y)'}">${n2(rate)}%</b><small>نسبة النجاح</small></div>
+      <div><b style="color:var(--r)">${below}</b><small>دون عتبة النجاح</small></div>
+      <div><b style="color:var(--y)">${flagged.length}</b><small>يحتاجون متابعته</small></div>
+    </div>
+    <div class="cols">
+      <div><h3 class="sh">تحليل التقييمات</h3>${ev.map(e => `<div class="br"><span class="bl">${esc(e.name)}</span><span class="bt"><i class="${lo && e === lo ? 'gd' : ''}" style="width:${e.avg == null ? 0 : e.avg / 20 * 100}%"></i></span><span class="bv">${e.avg == null ? '—' : n2(e.avg)}</span></div>`).join('')}</div>
+      <div><h3 class="sh">&nbsp;</h3><table><thead><tr><th>التقييم</th><th class="c">المتوسط</th><th class="c">النجاح</th><th class="c">المشاركون</th></tr></thead><tbody>${ev.map(e => `<tr><td>${esc(e.name)}</td><td class="c">${e.avg == null ? '—' : n2(e.avg)}</td><td class="c">${e.pass == null ? '—' : n2(e.pass) + '%'}</td><td class="c">${e.n} / ${N}</td></tr>`).join('')}</tbody></table></div>
+      <div><h3 class="sh">توزيع المعدلات</h3>${bins.map((b, i) => `<div class="br"><span class="bl" style="min-width:56px">${labels[i]}</span><span class="bt"><i style="width:${b / bmax * 100}%"></i></span><span class="bv">${b}</span></div>`).join('')}</div>
+      <div><h3 class="sh">مؤشرات القسم</h3>
+        <div class="kv"><span>المتوسط</span><b>${n2(mean)}</b></div><div class="kv"><span>الوسيط</span><b>${n2(med)}</b></div>
+        <div class="kv"><span>فوق عتبة النجاح</span><b>${pass} / ${N}</b></div><div class="kv"><span>دون عتبة النجاح</span><b>${below} / ${N}</b></div>
+        <div class="kv"><span>أعلى معدل</span><b>${n2(effs[N - 1])}</b></div><div class="kv"><span>أدنى معدل</span><b>${n2(effs[0])}</b></div></div>
+    </div>
+    <h3 class="sh">قراءة بيداغوجية</h3>${reading}
+    <h3 class="sh">التلاميذ المقترح متابعتهم</h3>
+    ${shown.length ? `<table><thead><tr><th>التلميذ</th><th class="c">المعدل</th><th>المؤشر</th></tr></thead><tbody>${shown.map(r => `<tr><td>${esc(r.s.full_name)}</td><td class="c ${cl(r.avg)}">${n2(r.avg)}</td><td>${r.avg < TH ? 'دون عتبة النجاح' : 'ضعف في ' + esc(r.weak.join(' و'))}</td></tr>`).join('')}</tbody></table>` : '<p class="mu">لا يوجد تلاميذ مقترحون للمتابعة.</p>'}
+    ${rest > 0 ? `<div class="nt" style="text-align:left">و ${rest} تلاميذ آخرون…</div>` : ''}
+    <div class="cp"><b>اكتمال البيانات: ${pct}%</b>${ev.map(e => `<span class="chip ${e.n < N ? 'w' : ''}">${e.n < N ? '⚠ ' : ''}${e.n}/${N} ${esc(e.name)}</span>`).join('')}</div>
+    ${foot(1)}</div>`;
+
+  const p2 = `<div class="pg">
+    <div class="rh"><span>${head}</span><span>تقرير تحليل القسم · ${date}</span></div>
+    <h2 class="tt" style="text-align:right;font-size:17px">ترتيب التلاميذ</h2>
+    <div class="nt">الرتبة ممنوحة للتلاميذ المكتمل تقييمهم فقط — التلاميذ غير المكتملين يظهرون برتبة – ويُحتسب معدلهم 0 في إحصاءات القسم</div>
+    <table><thead><tr><th class="c">#</th><th>التلميذ</th><th class="c">المراقبة</th><th class="c">الفرض</th><th class="c">الاختبار</th><th class="c">المعدل</th></tr></thead><tbody>
+    ${done.map((r, i) => `<tr><td class="c" style="font-weight:700;color:${i < 3 ? '#9a5b13' : 'inherit'}">${String(i + 1).padStart(2, '0')}</td><td>${esc(r.s.full_name)}</td>${r.v.map(x => `<td class="c">${n2(x)}</td>`).join('')}<td class="c ${cl(r.avg)}">${n2(r.avg)}</td></tr>`).join('')}
+    ${und.map(r => `<tr><td class="c">—</td><td>${esc(r.s.full_name)}</td>${r.v.map(x => `<td class="c">${x == null ? '—' : n2(x)}</td>`).join('')}<td class="c r">0</td></tr>`).join('')}
+    </tbody></table>
+    <div class="sg"><span>الأستاذ(ة): ............................</span><span>الإمضاء: ............................</span><span>مدير(ة) المؤسسة: ............................</span></div>
+    ${foot(2)}</div>`;
+  return p1 + p2;
+}
 
 /* ================= سجل الدخول ================= */
 const LG = { sum: {} };
